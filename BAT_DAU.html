@@ -1,0 +1,222 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SmartCane • Hướng dẫn</title><style>*{box-sizing:border-box}body{font:17px/1.64 system-ui,sans-serif;margin:0;background:#f2f6f7;color:#173748}main{max-width:1000px;padding:clamp(16px,5vw,48px);margin:auto;background:white}h1,h2{line-height:1.25;letter-spacing:-.02em}h2{font-size:1.38em;margin-top:2em;border-top:1px solid #d9e6e9;padding-top:1em}h1{font-size:clamp(27px,5vw,39px);margin:.3em 0 .7em}a{color:#00665e;text-underline-offset:3px}code{font-size:.92em;color:#00625a;background:#eff8f3;border-radius:5px;padding:2px 4px;overflow-wrap:anywhere}pre{overflow:auto;background:#eff8f3;padding:14px}table{font-size:.93em;border-collapse:collapse;width:100%;display:block;overflow:auto}td,th{border:1px solid #d7e3e6;text-align:left;vertical-align:top;padding:10px;min-width:100px}th{background:#e3f3ee}blockquote{margin:22px 0;border-left:5px solid #c65e2c;padding:1px 18px;background:#fff4e8}li{margin-bottom:.6em}nav{font-size:14px;display:flex;gap:10px;flex-wrap:wrap}nav a{padding:7px 12px;background:#00695d;color:white;text-decoration:none;border-radius:9px}@media print{body{font-size:11pt;background:white}main{padding:0}nav{display:none}tr,h2{break-inside:avoid}h2{break-after:avoid}}</style><main><nav><a href="BAT_DAU.html">Hướng dẫn</a><a href="server/dashboard.html">Thử giao diện</a><a href="SmartCane-test.apk" download>Tải APK</a><a href="KIEM_THU.html">Kiểm thử</a></nav><h1>SmartCane • Cài đặt và kiểm thử</h1>
+<p><strong>Bắt đầu bằng <a href="server/dashboard.html">dashboard mẫu</a>.</strong> Mở trực tiếp tệp này trên laptop và chọn thử 6 tình huống. Các nút ở bản mẫu chỉ thay đổi dữ liệu thử. Không cần cài đặt để xem thử.</p>
+<p><strong>Bản thử nghiệm cho một gậy.</strong> Gậy vẫn đo vật cản và rung khi mất mạng. Để gửi SOS đi xa, gậy cần kết nối Bluetooth với điện thoại Android đang chạy ứng dụng. Điện thoại cần Internet, broker MQTT và máy chủ nhận tin phải hoạt động. Hãy có phương án gọi trợ giúp độc lập.</p>
+<blockquote>
+<p><strong>Trước khi nạp</strong> — Bạn đã đo thấy mạch tăng áp lên 5,6 V khi có tải. Chưa dùng lại nguồn đó. Tắt và cách ly đường tăng áp khỏi ESP, chỉ thử bằng USB. Ngắt nguồn trước khi thay dây. Nếu bo nóng bất thường thì ngừng cấp nguồn. Không đưa 5 V vào GPIO và không nối pin trực tiếp vào GPIO4. Nếu chưa cách ly được nguồn, chỉ thử phần mềm.</p>
+</blockquote>
+<h2>1. Gậy và điện thoại trao đổi gì?</h2>
+<table>
+<thead>
+<tr>
+<th>Chặng</th>
+<th>Chức năng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESP32-S3 → Bluetooth LE</td>
+<td>Đo khoảng cách, điều khiển rung, nút SOS, pin gậy, GPS và số vệ tinh.</td>
+</tr>
+<tr>
+<td>Android → MQTT qua TLS</td>
+<td>Đọc gậy khoảng mỗi giây, gửi dữ liệu mỗi 5 giây. Khi được cho phép, gửi thêm mẫu vị trí điện thoại để dự phòng.</td>
+</tr>
+<tr>
+<td>Máy chủ Python → web</td>
+<td>Chọn nguồn vị trí, lưu SQLite, cho người thân xem lịch sử, tải CSV và xác nhận SOS.</td>
+</tr>
+<tr>
+<td>Máy chủ → Telegram</td>
+<td>Gửi SOS kèm vị trí nếu có, báo pin yếu và trả lời lệnh <code>/vitri</code>.</td>
+</tr>
+<tr>
+<td>Máy chủ → Blynk</td>
+<td>Tùy chọn. Cần ghép đúng Datastream của nhóm.</td>
+</tr>
+<tr>
+<td>Người thân → gậy</td>
+<td>Bấm xác nhận trên web hoặc Telegram. Máy chủ chuyển mã sự kiện qua MQTT, Android trả xác nhận qua BLE.</td>
+</tr>
+</tbody>
+</table>
+<p>Bộ này dùng máy chủ Python kế thừa cách xử lý MQTT và SQLite của dự án. Không cần chạy Node-RED hay hai chương trình Python cũ cùng lúc. Điện thoại đóng vai trò cầu nối, ESP không cần mật khẩu Wi-Fi.</p>
+<h2>2. Nạp firmware và thử BLE riêng</h2>
+<ol>
+<li>Mở <a href="SmartCane/SmartCane.ino">SmartCane.ino</a> trong Arduino IDE. Giữ <code>Link.h</code>, <code>config.h</code> và <code>logic.h</code> cùng thư mục. Mở đúng bản trong <strong>SmartCane_IoT</strong>, tránh nạp nhầm bản thử xuất HIGH tất cả các chân.</li>
+<li>Chọn <strong>ESP32S3 Dev Module</strong>, <strong>USB CDC On Boot → Enabled</strong>. Bản đã kiểm tra dùng esp32 của Espressif 3.3.12, Flash Size 4 MB và Partition Scheme Huge APP. Chỉ chọn dung lượng khớp với bo. Cài TinyGPSPlus của Mikal Hart, VL53L1X của Pololu và ArduinoJson 7. BLE đã có trong gói ESP32.</li>
+<li>Chọn cổng xuất hiện khi cắm USB, bấm Verify rồi Upload. Mở Serial Monitor <strong>115200 baud</strong>, chế độ <strong>New Line</strong>. Nếu màn hình trống, kiểm tra lại cổng sau khi nạp và bấm RESET một lần.</li>
+<li>Lần lượt gửi <code>tof</code>, <code>gps</code>, <code>status</code>, <code>pair</code>. Lệnh cuối trả về <code>BLE MAC=… KEY=…</code>. Chép riêng địa chỉ và 32 ký tự khóa. Không gửi ảnh chứa KEY cho người khác. Khi xóa toàn bộ flash sẽ phải lấy lại khóa.</li>
+<li>Chuyển <a href="SmartCane-test.apk">SmartCane-test.apk</a> sang Android 10 trở lên, cài bản thử rồi mở <strong>SmartCane</strong>. Đây là bản ký thử ở máy, chưa phát hành qua Play Store. Nếu cần cấp quyền cài từ nguồn này, chỉ cấp cho trình mở tệp trong lúc cài rồi tắt lại.</li>
+<li>Bật Bluetooth. Điền MAC và khóa vào hai ô đầu. Để trống phần MQTT. Bấm <strong>Bắt đầu kết nối</strong>, cho phép Thiết bị ở gần và thông báo. Không cần ghép thủ công trong mục Bluetooth của hệ điều hành.</li>
+<li>Đợi <strong>BLE đã nối</strong> và số mm thay đổi khi di chuyển vật cản. Trong bước này chỉ nhấn ngắn hoặc thử hủy SOS. Nếu giữ đủ lâu và không hủy, gậy lưu yêu cầu để truyền khi có mạng trở lại.</li>
+<li>Muốn kiểm tra định vị Android, bấm <strong>Dừng chia sẻ</strong>, bật Vị trí trên điện thoại, tích ô dự phòng và bắt đầu lại khi ứng dụng đang mở. Cho phép vị trí chính xác trong khi sử dụng. Android có thể lấy vị trí từ GPS, mạng hoặc nhà cung cấp vị trí hợp nhất nếu máy hỗ trợ.</li>
+</ol>
+<p>Trên Android, đóng cưỡng bức ứng dụng hoặc quản lý pin của hãng có thể làm ngừng dịch vụ. Kiểm tra khi khóa màn hình 5–10 phút. Sau khi khởi động lại điện thoại, mở ứng dụng, nhập lại khóa và mật khẩu, rồi bấm bắt đầu. Xem <a href="https://developer.android.com/develop/background-work/services/fgs/service-types">dịch vụ chạy nền Android</a> và <a href="https://developer.android.com/develop/connectivity/bluetooth/ble/background">Bluetooth chạy nền</a>.</p>
+<h2>3. Tạo kết nối MQTT riêng</h2>
+<p>Có thể dùng <a href="https://docs.hivemq.com/hivemq-cloud/quick-start-guide.html">HiveMQ Cloud</a> hoặc broker riêng có chứng chỉ TLS hợp lệ. Tạo một cụm riêng, lấy hostname và tạo hai tài khoản. Không dùng broker công cộng cho dữ liệu vị trí. Trong app chỉ nhập tên miền, bỏ phần giao thức và số cổng. App dùng TLS cổng 8883.</p>
+<table>
+<thead>
+<tr>
+<th>Đuôi topic sau <code>cane/cane-demo-01/</code></th>
+<th>Điện thoại</th>
+<th>Máy chủ</th>
+<th>QoS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>telemetry</code></td>
+<td>Gửi</td>
+<td>Đọc</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>event/sos</code></td>
+<td>Gửi</td>
+<td>Đọc</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>event/stored</code></td>
+<td>Đọc</td>
+<td>Gửi</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>event/ack</code></td>
+<td>Đọc</td>
+<td>Gửi</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>Cấp quyền theo bảng nếu broker cho tùy chỉnh. Tắt retain cho cả bốn topic. Mỗi thiết bị cần định danh riêng khi mở rộng. Bản này dùng cố định <code>cane-demo-01</code> cho một gậy và một điện thoại, không khởi chạy hai gateway cùng ID.</p>
+<h2>4. Chạy máy chủ và xem web thật</h2>
+<ol>
+<li>Giải nén cả bộ vào thư mục riêng. Máy Windows cần Python 3.12 có trong PATH. Bấm đúp <strong>CHAY_MAY_CHU.bat</strong>. Lần đầu chương trình tạo môi trường Python trong thư mục server và tải thư viện từ PyPI.</li>
+<li>Nhập hostname và tài khoản MQTT <strong>của máy chủ</strong>. Khi gõ mật khẩu màn hình không hiện ký tự. Gõ <code>n</code> ở bước Telegram để thử web trước. Cấu hình được lưu vào <code>server/settings.json</code>. Giữ bí mật tệp này.</li>
+<li>Đợi dòng <strong>Máy chủ đã đăng ký MQTT</strong>. Mở <a href="http://127.0.0.1:8080">http://127.0.0.1:8080</a> trên laptop rồi nhập giá trị <code>web_password</code> trong settings.json. Giữ cửa sổ máy chủ mở. Mở dashboard.html trực tiếp chỉ xem được bản mẫu.</li>
+<li>Trong app Android, <strong>Dừng chia sẻ</strong> rồi điền hostname, tài khoản và mật khẩu <strong>của điện thoại</strong>. Bấm bắt đầu. Chờ <strong>MQTT đã nối</strong>. Trong khoảng 5–15 giây, web cần hiện điện thoại có mạng và gậy đã kết nối.</li>
+<li>Để xem web thật từ điện thoại người thân, có thể cài Tailscale trên laptop và điện thoại, cho hai thiết bị vào mạng riêng được phép rồi chạy <code>tailscale serve --bg 8080</code> trên laptop. Mở địa chỉ HTTPS mà lệnh trả về trên điện thoại và đăng nhập. Không dùng localhost của điện thoại. Không mở thẳng cổng 8080 ra Internet. Xem <a href="https://tailscale.com/docs/reference/tailscale-cli/serve">Tailscale Serve</a>.</li>
+<li>Nếu laptop ngủ hoặc tắt, cảnh báo và web sẽ gián đoạn. Với bản dùng liên tục, chuyển thư mục server và cấu hình riêng sang máy luôn chạy, để SQLite trên ổ bền vững. Không chạy hai tiến trình cùng lúc với một bot và một client ID.</li>
+</ol>
+<p>Trên Linux hoặc macOS, tạo môi trường Python riêng, vào <code>server</code>, chạy <code>python -m pip install -r requirements.txt</code>, <code>python setup_local.py</code>, rồi <code>python server.py</code>. Đổi cấu hình trong settings.json khi đã dừng dịch vụ. Khởi động lại để áp dụng.</p>
+<h2>5. Telegram cho người thân</h2>
+<ol>
+<li>Mở <a href="https://t.me/BotFather">@BotFather</a>, tạo bot riêng bằng <code>/newbot</code>. Chỉ giữ token trên máy chủ. Không gửi token qua chat hoặc đưa vào firmware.</li>
+<li>Dừng máy chủ bằng Ctrl+C. Trong thư mục server, mở PowerShell và chạy <code>python telegram_setup.py</code>. Nhập token ở ô ẩn. Nếu ghép ngay khi chạy lần đầu, chọn <code>y</code> khi được hỏi và bỏ qua lệnh trên.</li>
+<li>Trên Telegram của <strong>người thân</strong>, mở đúng bot, bấm Start và gửi <strong>đúng mã ngẫu nhiên</strong> hiện ở laptop trong chat riêng. Quay lại laptop bấm Enter. Chỉ tiếp tục khi chương trình báo ghép xong. Bot phải dành riêng cho dự án, không có webhook hoặc chương trình khác cùng gọi getUpdates.</li>
+<li>Chạy lại CHAY_MAY_CHU.bat và đợi MQTT hoạt động. Người thân gõ <code>/vitri</code>. Bot phải trả lời kèm nguồn, tuổi vị trí và liên kết Maps khi có tọa độ. Bật thông báo cho Telegram và cuộc trò chuyện. Việc hiện trên màn hình khóa tùy cài đặt điện thoại.</li>
+<li>Báo trước cho người thân đây là lần <strong>thử</strong>. Giữ SOS đến khi thấy <code>SOS ARMED</code>, thả ra và đợi hết 5 giây. Bot gửi tin SOS. Chạm <strong>Tôi đã nhận SOS</strong>. Gậy phải in <code>ACK matched</code> và trở về <code>sos=none</code>. Chỉ tài khoản đã ghép trong chat đã cấu hình mới được bot chấp nhận.</li>
+<li>Tin Telegram có trạng thái đã gửi chỉ cho biết <a href="https://core.telegram.org/bots/api#sendmessage">Bot API</a> nhận yêu cầu. Người thân phải bấm xác nhận riêng. Nếu người thân chưa bấm, gậy giữ SOS chờ xử lý. Gửi lại cùng mã không tạo thêm dòng SOS trong cơ sở dữ liệu. Mạng lỗi giữa lúc Telegram nhận tin và lúc máy chủ ghi trạng thái vẫn có thể khiến bot gửi trùng.</li>
+</ol>
+<h2>6. Thử từng chức năng</h2>
+<table>
+<thead>
+<tr>
+<th>Thử nghiệm</th>
+<th>Kết quả cần thấy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đưa vật từ xa đến gần</td>
+<td>CLEAR trên 1,5 m khi tiếp cận, FAR đến 1,5 m, NEAR đến 1 m, DANGER đến 0,5 m. Rung nhanh dần và liên tục ở DANGER. Khi đưa ra xa có độ trễ ngưỡng 10 cm.</td>
+</tr>
+<tr>
+<td>Kiểm tra VL53L1X</td>
+<td><code>tof</code> in số khung và số lần khởi tạo. Thiếu mẫu hợp lệ quá 500 ms thì báo FAULT. Khi mất I²C hoặc ngừng trả khung, firmware thử khởi tạo lại sau 2 giây. Không rút dây khi đang cấp điện.</td>
+</tr>
+<tr>
+<td>GPS ngoài trời</td>
+<td><code>gps</code> có bytes và NMEA_OK tăng. Khi đã có tọa độ mới, web hiện GPS trên gậy. Số vệ tinh dùng bằng 0 chưa đủ kết luận GPS hỏng.</td>
+</tr>
+<tr>
+<td>GPS mất tín hiệu trong nhà</td>
+<td>Sau khi mẫu GPS gậy cũ hơn 5 giây, web dùng mẫu điện thoại tối đa 30 giây, sai số Android báo tối đa 100 m. Có thể thử nơi điện thoại bắt được vị trí qua mạng.</td>
+</tr>
+<tr>
+<td>Mất cả hai vị trí</td>
+<td>Ghi rõ vị trí cũ tối đa 5 phút rồi ẩn tọa độ. SOS vẫn tạo được dù không có vị trí.</td>
+</tr>
+<tr>
+<td>Tắt Bluetooth trong lúc thử</td>
+<td>Web cảnh báo mất gậy, ngừng hiển thị số đo như mới. Nếu đã cho phép, điện thoại vẫn gửi vị trí của chính nó. Bật lại và đợi kết nối.</td>
+</tr>
+<tr>
+<td>Nhấn ngắn dưới 2 giây</td>
+<td>Không tạo SOS.</td>
+</tr>
+<tr>
+<td>Giữ 2 giây, thả rồi nhấn lại trong 5 giây</td>
+<td>Serial báo SOS CANCELLED. Không gửi Telegram.</td>
+</tr>
+<tr>
+<td>Giữ 2 giây, thả và đợi hết thời gian hủy</td>
+<td>WAIT_ACK. Kiểm tra sự kiện trên web, thử xác nhận bằng web rồi thử lượt tiếp theo qua Telegram.</td>
+</tr>
+<tr>
+<td>Tắt dữ liệu di động và Wi-Fi, giữ BLE</td>
+<td>Rung tại chỗ vẫn hoạt động. Sau khoảng 20 giây không có bản tin, web báo mất điện thoại. Thử SOS có báo trước, bật lại Internet và kiểm tra chỉ một sự kiện cùng mã.</td>
+</tr>
+<tr>
+<td>Thử cảnh báo pin</td>
+<td>Dùng tình huống Pin yếu trong dashboard mẫu hoặc chạy bộ test. Không cần xả cạn pin. Trên dữ liệu gậy thật, báo khi ước tính ≤15%, chỉ cho báo đợt mới sau khi đạt ≥20%. Mất số đo hiển thị dấu gạch.</td>
+</tr>
+<tr>
+<td>Khóa màn hình Android</td>
+<td>Sau 5–10 phút, thời điểm cập nhật web vẫn phải thay đổi. Nếu bị ngắt, kiểm tra quyền Bluetooth, thông báo, vị trí và chế độ tiết kiệm pin của hãng.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Khi đang chờ SOS</strong> chỉ có một mã chờ trên gậy. Vẫn có thể gửi thông tin vị trí mới qua telemetry. Lệnh <code>ack</code> giả lập cũ đã bỏ. Xác nhận ứng dụng không có nghĩa là cứu hộ đã tới. Rung cảnh báo vật cản và lỗi cảm biến được ưu tiên hơn rung phản hồi SOS.</p>
+<h2>7. Đồng bộ Blynk của nhóm nếu cần</h2>
+<p>Mặc định phần này tắt. Chỉ điền <code>blynk.token</code> vào settings.json sau khi có Device Auth Token của đúng thiết bị. Đặt <code>blynk.host</code> theo máy chủ vùng của thiết bị, không mặc định suy ra từ địa chỉ web. Đổi các <strong>giá trị tên</strong> trong <code>blynk.streams</code> theo đúng tên Datastream hiện có hoặc để chuỗi trống cho trường chưa dùng. Không dùng số chân ảo để thay tên nếu tên khác.</p>
+<table>
+<thead>
+<tr>
+<th>Tên mẫu</th>
+<th>Kiểu gợi ý</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BatteryPct, BatteryV, BatteryValid</td>
+<td>Integer 0–100, Double 0–5, Integer 0/1</td>
+<td>Pin ước tính, V, có số đo hay chưa</td>
+</tr>
+<tr>
+<td>DistanceMm, Zone</td>
+<td>Integer 0–4000, String</td>
+<td>Khoảng cách và vùng</td>
+</tr>
+<tr>
+<td>SOSPhase</td>
+<td>String</td>
+<td>IDLE, HOLD, CANCEL_WINDOW, WAIT_ACK</td>
+</tr>
+<tr>
+<td>Position, Source</td>
+<td>Location, String</td>
+<td>Kinh độ trước vĩ độ theo <a href="https://docs.blynk.io/en/blynk.cloud-mqtt-api/device-mqtt-api/datastreams">Blynk batch_ds</a>, nguồn vị trí</td>
+</tr>
+<tr>
+<td>GatewayOnline, CaneConnected</td>
+<td>Integer 0/1</td>
+<td>Điện thoại và kết nối BLE</td>
+</tr>
+</tbody>
+</table>
+<p>Máy chủ đồng bộ sau khoảng 10 giây. Khi không có giá trị mới, Blynk có thể còn giữ số cũ. Dùng các cờ hợp lệ và Source để ẩn dữ liệu cũ. Đèn Online mặc định trên Blynk phản ánh kết nối của máy chủ cầu nối. Nếu nhóm dùng web HTML nhúng, cần đối chiếu thêm cách giao diện đó đọc dữ liệu. Chưa xác nhận tên thực trên tài khoản nhóm.</p>
+<h2>8. Dành cho người viết app và kiểm thử</h2>
+<ul>
+<li><a href="SmartCane/SmartCane.ino">Mã trên gậy</a> giữ SDA GPIO8, SCL GPIO9, GPS TX → GPIO7, GPS RX tùy chọn ← GPIO6, SOS GPIO1 kéo xuống GND, S8550 GPIO2 kích mức thấp và ADC GPIO4. Không dùng MAX17043. Hệ số 3,84 / 1,15 lấy từ phép đo cũ. Kiểm tra lại nhiều mức so với đồng hồ trước khi tin % pin.</li>
+<li><a href="SmartCane/Link.h">Giao thức BLE</a> dùng ba UUID kết thúc phần đầu lần lượt d001, d002 và d003. Mỗi khung đọc mang nonce 12 byte, JSON mã hóa AES-GCM và tag 16 byte. Mã phản hồi 16 byte chỉ có trong bản tin BLE khi có SOS. Đây là bản thử, chưa đánh giá đầy đủ bảo mật thiết bị.</li>
+<li><a href="Android/app/src/main/java/vn/smartcane/Gateway.java">Gateway.java</a> đọc khung, chuyển đổi sang JSON schema 2. Xem mẫu đầu vào ở hàm packet trong <a href="server/test_system.py">test_system.py</a>. Không chạy bộ nhận schema 1 cũ. Điện thoại chỉ giữ cấu hình không bí mật và một SOS chưa được lưu trên máy chủ trong vùng riêng của app. Việc dừng chia sẻ không xóa lịch sử đã gửi.</li>
+<li><a href="server/core.py">core.py</a> chọn vị trí theo tuổi mẫu, xử lý pin và lưu cảnh báo. <a href="server/server.py">server.py</a> xử lý MQTT, web, Telegram và Blynk. GET <code>/api/state</code> cần Authorization Bearer với web_password. POST <code>/api/ack</code> cùng xác thực, JSON chứa event_id. Mỗi lần nhấn xác nhận cần có người ra quyết định.</li>
+<li>SQLite lưu mẫu trong 24 giờ, web hiển thị tối đa 120 mẫu gần nhất. Dọn sự kiện pin và SOS đã xác nhận quá 30 ngày khi có mẫu mới. SOS chưa xác nhận được giữ lại. Bảo vệ cả file SQLite, CSV, settings.json và lịch sử Telegram. Chỉ chia sẻ vị trí sau khi người mang gậy đồng ý.</li>
+<li>Build Android từ thư mục Android bằng Android Studio, JDK 17, SDK 35 và Gradle 8.9. Có thể chạy <code>.\gradlew.bat assembleDebug</code>. APK kèm theo được biên dịch trực tiếp bằng Android Build Tools 35, ký thử riêng. Bản tự build có thể cần gỡ bản thử trước vì chữ ký khác. Ghi lại cấu hình trước khi gỡ.</li>
+<li>Muốn kiểm thử lại trên laptop mà không gửi tin thật, xem <a href="KIEM_THU.html">KIEM_THU.md</a>. Chỉ chuyển cho nhóm tệp ZIP sạch do mình đóng gói trước khi điền thông tin cá nhân.</li>
+</ul>
+</main></html>

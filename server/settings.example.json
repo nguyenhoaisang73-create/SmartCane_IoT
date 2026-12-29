@@ -1,0 +1,14 @@
+{
+  "mqtt": {"host": "", "user": "", "password": "", "port": 8883},
+  "web_password": "",
+  "web_port": 8080,
+  "telegram": {"token": "", "chat_id": "", "user_ids": []},
+  "blynk": {
+    "host": "sgp1.blynk.cloud", "token": "",
+    "streams": {
+      "battery_pct": "BatteryPct", "battery_v": "BatteryV", "distance_mm": "DistanceMm",
+      "zone": "Zone", "phase": "SOSPhase", "position": "Position", "source": "Source",
+      "online": "GatewayOnline", "ble": "CaneConnected", "battery_valid": "BatteryValid"
+    }
+  }
+}

@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c3442">
+<meta name="referrer" content="no-referrer">
+<title>SmartCane · Theo dõi gậy</title>
+<style>
+  :root{--ink:#103143;--muted:#4f6571;--bg:#f1f6f7;--edge:#d6e3e7;--teal:#006a62;--blue:#2257a1;--red:#ad2039;--gold:#87420a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.48 system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+  [hidden]{display:none!important}
+  h1,h2,h3,p{margin:0}
+  h1{font-size:clamp(24px,4vw,31px);letter-spacing:-.035em}
+  h2{font-size:18px;line-height:1.35;letter-spacing:-.02em}
+  h3{font-size:16px}
+  small,.small,footer{font-size:14px;color:var(--muted)}
+  svg{display:block;flex-shrink:0}
+  button,a,select,input{font:inherit;font-size:15px;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--edge);background:#fff;padding:9px 14px}
+  select{max-width:100%}
+  button,a{display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:7px;text-decoration:none;font-weight:650;cursor:pointer}
+  button:hover,a:hover{filter:brightness(.94)}
+  button:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:3px solid #d47b04;outline-offset:3px}
+  .solid{background:var(--teal);color:white;border:0}
+  .critical{background:var(--red);color:white;border:0}
+  .wrap{width:min(1110px,94%);margin:auto}
+  .line,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .row{justify-content:space-between}
+  .bar{background:#0c3442;color:white}
+  .bar>div{min-height:76px;padding:12px 0}
+  .brand{font-size:22px;font-weight:700;letter-spacing:-.04em}
+  .brand svg{background:#9df0d9;border-radius:12px;padding:6px}
+  .bar span{color:#d3eaef;font-size:14px}
+  .bar button{border-color:#5f818a;background:none;color:white;min-height:40px}
+  #preview{background:#fff1d6;color:#693807;border-bottom:1px solid #ebd4ac;padding:12px 0}
+  #preview label{font-weight:650}
+  .heading{margin:28px 0 18px}
+  .heading p{margin-top:5px}
+  .pill{display:inline-flex;gap:7px;align-items:center;line-height:1.4;font-weight:650;border-radius:20px;background:#e1e8ec;padding:7px 12px;font-size:14px}
+  .pill:before{content:"";width:8px;height:8px;background:currentColor;border-radius:50%}
+  .ok{background:#d6f4e8;color:#046050}
+  .warn{background:#ffebce;color:var(--gold)}
+  .bad{background:#ffeaec;color:var(--red)}
+  .msg{padding:15px 18px;border-radius:13px;margin-bottom:18px}
+  #alert{padding:20px 22px;background:#fce8e9;color:#80162f;border:1px solid #edb1b9;border-radius:16px;margin-bottom:18px}
+  #alert p{margin-top:6px}
+  #alert div{min-width:0;flex:1 1 380px;overflow-wrap:anywhere}
+  .grid{display:grid;gap:16px;grid-template-columns:1fr 1fr 1.3fr}
+  .bottom{grid-template-columns:1.4fr 1fr;margin-top:16px}
+  article{background:#fff;border:1px solid var(--edge);padding:21px;border-radius:18px;min-width:0;box-shadow:0 4px 15px #29435204}
+  .metrics article{display:flex;flex-direction:column;gap:14px}
+  .num{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1.25}
+  .measure{display:flex;gap:10px;align-items:center}
+  .track{display:flex;gap:4px;border-radius:6px;overflow:hidden;width:100%}
+  .track span{flex:1;background:#e4ecee;height:10px}
+  #range{background:#eef3f5;padding:8px 12px;align-self:flex-start;border-radius:8px;font-weight:650}
+  #range.bad,#battery.bad{background:#ffe3e6;color:var(--red)}
+  #range.warn{background:#ffebce;color:var(--gold)}
+  #range.ok{background:#d6f4e8;color:#046050}
+  #battery{border-radius:6px}
+  .metrics .small:last-child{margin-top:auto}
+  #source{font-size:22px;font-weight:650;letter-spacing:-.025em}
+  #coords{overflow-wrap:anywhere}
+  #map{align-self:flex-start;margin-top:auto}
+  #gps{padding:4px 0}
+  .toggles{padding:3px;border-radius:12px;background:#eef3f5;display:inline-flex}
+  .toggles button{background:none;border:none;color:var(--muted);font-size:14px}
+  .toggles [aria-pressed=true]{background:white;color:var(--teal);box-shadow:0 1px 4px #06222e21}
+  #chart{margin-top:12px}
+  #chart svg{width:100%;height:210px;font:13px system-ui;overflow:visible}
+  #chart .small{margin-bottom:10px}
+  #events{list-style:none;padding:0;margin:12px 0 0;max-height:445px;overflow:auto}
+  #events li{border-top:1px solid var(--edge);padding:14px 0;overflow-wrap:anywhere}
+  #events li:last-child{padding-bottom:0}
+  #events p{margin:7px 0;white-space:pre-line;font-size:15px}
+  #events button{margin-top:10px}
+  #events .pill{font-size:13px}
+  #count{color:var(--muted)}
+  footer{padding:20px 0 32px}
+  #login{width:min(430px,93%);margin:9vh auto;background:#fff;border:1px solid var(--edge);border-radius:18px;padding:25px}
+  #login input,#login button{width:100%;margin-top:10px}
+  #login p{margin:12px 0}
+  #loginError{color:var(--red)}
+  @media(max-width:910px){
+    .metrics{grid-template-columns:1fr 1fr}
+    .metrics article:last-child{grid-column:1/-1}
+    .bottom{grid-template-columns:1fr}
+    .heading{margin-top:20px}
+  }
+  @media(max-width:560px){
+    .wrap{width:calc(100% - 28px)}
+    .grid{gap:12px}
+    article{padding:16px}
+    .bar .row{gap:7px}
+    .bar span{font-size:13px}
+    .bar>div{min-height:62px}
+    .brand{font-size:19px}
+    .brand svg{width:34px;height:34px}
+    .metrics article{gap:10px}
+    .metrics h2{font-size:16px}
+    .metrics h2 svg{display:none}
+    .num{font-size:29px}
+    .measure{flex-wrap:wrap;gap:5px}
+    .small,small,footer{font-size:13px}
+    .line{gap:8px}
+    .pill{font-size:13px;padding:6px 9px}
+    #alert{padding:16px}
+    #ack{width:100%}
+    #preview select{width:100%}
+    .bottom{margin-top:12px}
+  }
+  @media(max-width:360px){.metrics{grid-template-columns:1fr}}
+</style>
+<header class="bar"><div class="wrap row">
+  <div class="brand line"><svg width="39" height="39" viewBox="0 0 28 28" fill="none" stroke="#0c3442" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+    <path d="M4 10a5 5 0 1 1 10 0v14m-2 0h4M19 6q5 4 0 8m4-11q7 7 0 14"/></svg>SmartCane</div>
+  <div class="line"><span id="device"></span><button id="logout" hidden>Đăng xuất</button></div>
+</div></header>
+<section id="preview" hidden><div class="wrap row">
+  <div><strong>Đang xem dữ liệu mẫu</strong><p id="demoText">Không gửi SOS thật.</p></div>
+  <label class="line" id="options">Thử tình huống
+    <select id="scenario">
+      <option value="normal">Hoạt động bình thường</option>
+      <option value="phone">Gậy mất GPS</option>
+      <option value="low">Pin yếu</option>
+      <option value="sos">Có yêu cầu SOS</option>
+      <option value="lost">Mất Bluetooth</option>
+      <option value="offline">Điện thoại mất mạng</option>
+    </select>
+  </label>
+</div></section>
+<form id="login" hidden>
+  <h1>Theo dõi gậy</h1>
+  <p>Nhập mật khẩu người thân do người quản lý cấp. Mật khẩu chỉ được giữ trong tab này.</p>
+  <label>Mật khẩu<input id="password" type="password" autocomplete="current-password" required></label>
+  <button class="solid" type="submit">Đăng nhập</button>
+  <p role="alert" id="loginError"></p>
+</form>
+<main class="wrap" id="view">
+  <div class="row heading">
+    <div><h1>Theo dõi gậy</h1><p id="time" class="small">Đang tải dữ liệu…</p></div>
+    <div class="line" aria-live="polite"><span id="android" class="pill">Điện thoại</span><span id="ble" class="pill">Gậy</span></div>
+  </div>
+  <div id="notice" class="msg warn" role="status" hidden></div>
+  <section id="alert" class="row" hidden>
+    <div role="alert"><h2>Yêu cầu SOS</h2><p id="alertInfo"></p></div>
+    <button id="ack" class="critical">Tôi đã nhận SOS</button>
+  </section>
+  <div id="result" role="status" class="msg" hidden></div>
+  <div class="grid metrics">
+    <article>
+      <h2 class="line"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <rect x="1" y="6" width="18" height="12" rx="3"/><path d="M22 10v4M5 9v6m4-6v6m4-6v6"/></svg>Pin gậy</h2>
+      <div class="measure"><div id="battery" class="num">—</div><div id="volts" class="small"></div></div>
+      <div id="track" class="track" aria-hidden="true"></div>
+      <p id="batNote" class="small">Chưa có số đo</p>
+    </article>
+    <article>
+      <h2 class="line"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M2 5v14M22 5v14M5 12h14M9 8l-4 4 4 4m6-8 4 4-4 4"/></svg>Vật cản</h2>
+      <div id="distance" class="num">—</div>
+      <p id="range">Chưa có số đo</p>
+      <p id="phase" class="small"></p>
+    </article>
+    <article>
+      <h2 class="line"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 22s8-7 8-13a8 8 0 0 0-16 0c0 6 8 13 8 13z"/><circle cx="12" cy="9" r="3"/></svg>Vị trí</h2>
+      <div><p id="source">Đang chờ vị trí</p><p id="coords"></p></div>
+      <div class="small"><p id="age"></p><p id="gps"></p></div>
+      <a id="map" class="solid" target="_blank" rel="noopener noreferrer" hidden>Mở Google Maps ↗</a>
+    </article>
+  </div>
+  <div class="grid bottom">
+    <article>
+      <div class="row">
+        <h2>Lịch sử đo</h2><div class="toggles">
+          <button id="plotBattery" aria-pressed="true">Pin</button><button id="plotDistance" aria-pressed="false">Khoảng cách</button>
+        </div>
+      </div>
+      <div id="chart"></div>
+      <div class="row"><small id="historyNote"></small><button id="csv" disabled>Tải CSV ↓</button></div>
+    </article>
+    <article><div class="row"><h2>Cảnh báo</h2><small id="count"></small></div><ol id="events"></ol></article>
+  </div>
+  <footer>Màn hình cập nhật mỗi 4 giây. Khi có SOS, hãy liên hệ trực tiếp với người dùng gậy. Bấm xác nhận chỉ báo bạn đã nhận tin.</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const fileMode = ['file:','content:'].includes(location.protocol);
+const valid = Number.isFinite;
+const fmt = n => n.toLocaleString('vi-VN', {maximumFractionDigits:2});
+const when = ms => valid(ms) && ms>0 ? new Date(ms).toLocaleString('vi-VN') : 'chưa rõ thời điểm';
+const ageText = n => !valid(n) ? 'chưa rõ thời điểm' : n < 60000 ? Math.floor(n/1000)+' giây trước' :
+  n < 3600000 ? Math.floor(n/60000)+' phút trước' : when(Date.now()-n);
+const sources = {phone:'Điện thoại',cane_gps:'GPS trên gậy',last_known:'Vị trí cũ',unavailable:'Chưa có vị trí'};
+const zones = {CLEAR:'Thông thoáng',FAR:'Ở xa',NEAR:'Ở gần',DANGER:'Rất gần',FAULT:'Lỗi cảm biến'};
+const phases = {IDLE:'Sẵn sàng',HOLD:'Đang giữ nút',CANCEL_WINDOW:'Đang chờ hủy',WAIT_ACK:'Chờ xác nhận'};
+const add = (parent,tag,text,cls='') => {
+  const e = document.createElement(tag); if(text!=null)e.textContent=text; e.className=cls; parent.append(e); return e;
+};
+let key='',state=null,fetching=false,posting=false,stale=false,metric='battery_pct',generation=0;
+let localConfirm=null, demoTime=Date.now(), drawn='';
+const set = (id,text) => {if($(id).textContent!==String(text))$(id).textContent=text;};
+for(let n=0;n<10;n++)add($('track'),'span');
+
+// Chỉ dùng mẫu khi mở tệp trực tiếp. Không truy vấn máy chủ hay dịch vụ bản đồ.
+function sample(){
+  const mode=$('scenario').value, online=mode!=='offline', ble=online&&mode!=='lost';
+  const low=mode==='low', sos=mode==='sos', phone=['lost','phone','sos'].includes(mode);
+  const t=Date.now(), at=t-(online?1000:125000);
+  const events=[];
+  if(sos||low)events.push({kind:sos?'sos':'low',id:sos?'TEST-01':'TEST-02',created_ms:demoTime,
+    confirmed_ms:sos?localConfirm:null,text:sos?'Người dùng gậy yêu cầu trợ giúp.':'Pin gậy còn khoảng 12%.',delivery:'off'});
+  const history=Array.from({length:45},(_,i)=>({
+    at:at-(44-i)*30000,battery_pct:(low?12:76)+Math.round((44-i)*.18),
+    distance_mm:Math.round(1350+480*Math.sin(i*.34)+145*Math.sin(i*.8)),source:'cane_gps'
+  }));
+  return {demo:true,online,ble,device_id:'Gậy mẫu 01',received_ms:at,battery_pct:low?12:76,
+    battery_v:low?3.52:3.91,battery_low:low,distance_mm:sos?320:1750,zone:sos?'DANGER':'CLEAR',
+    sat:phone?0:7,nmea:241,phase:sos&&!localConfirm?'WAIT_ACK':'IDLE',
+    location:{source:!online?'last_known':phone?'phone':'cane_gps',origin:phone?'phone':'cane_gps',
+      lat:10.7756,lon:106.7019,age_ms:online?3200:t-at,accuracy_m:phone?24:null},events,history};
+}
+function draw(){
+  if(!state)return;
+  const s=state, disconnected=s.mqtt===false, online=!disconnected&&!stale&&!!s.online, ble=online&&!!s.ble;
+  $('preview').hidden=!s.demo; $('options').hidden=!fileMode;
+  set('device',s.device_id||''); set('time',s.received_ms?'Nhận dữ liệu lúc '+when(s.received_ms):'Chưa nhận dữ liệu');
+  set('android',online?'Điện thoại có mạng':stale?'Mất máy chủ':disconnected?'Mất MQTT':'Điện thoại ngoại tuyến');
+  set('ble',ble?'Gậy đã kết nối':online?'Mất Bluetooth':'Gậy chưa rõ');
+  $('android').className='pill '+(online?'ok':'warn'); $('ble').className='pill '+(ble?'ok':'warn');
+  const note=stale?'Mất kết nối với máy chủ. Đang thử lại. Các cảnh báo dưới đây là lần tải gần nhất.':
+    disconnected?'Máy chủ đang mất kết nối MQTT. Dữ liệu mới và xác nhận SOS có thể đến muộn.':
+    !online?'Chưa có dữ liệu mới từ điện thoại. Hãy kiểm tra mạng và ứng dụng Android.':
+    !ble?'Mất liên kết với gậy. Điện thoại có thể ở nơi khác. SOS mới trên gậy có thể chưa được chuyển đi.':
+    s.battery_low?'Pin gậy yếu. Hãy nhắc người dùng sạc pin.':'';
+  $('notice').hidden=!note; set('notice',note);
+  const b=ble&&valid(s.battery_pct)?s.battery_pct:null;
+  set('battery',b==null?'—':Math.round(b)+'%'); $('battery').className='num '+(b!=null&&s.battery_low?'bad':'');
+  set('volts',ble&&valid(s.battery_v)?fmt(s.battery_v)+' V':'');
+  set('batNote',b==null?'Chưa có số đo':s.battery_low?'Pin yếu · Cần sạc':'Ước tính từ điện áp pin');
+  Array.from($('track').children).forEach((bar,i)=>bar.style.background=b!=null&&b>10*i?
+    s.battery_low?'var(--red)':'var(--teal)':'');
+  const z=ble?s.zone:null;
+  set('distance',ble&&z!=='FAULT'&&valid(s.distance_mm)&&s.distance_mm>=0?fmt(s.distance_mm/1000)+' m':'—');
+  set('range',zones[z]||'Chưa có số đo');
+  $('range').className=!z?'':z==='DANGER'||z==='FAULT'?'bad':z==='NEAR'?'warn':'ok';
+  set('phase',ble?'SOS · '+(phases[s.phase]||'Chưa rõ'):'');
+  const loc=s.location||{}, known=['cane_gps','phone','last_known'].includes(loc.source)
+    &&valid(loc.lat)&&valid(loc.lon)&&Math.abs(loc.lat)<=90&&Math.abs(loc.lon)<=180;
+  const src=!known?'unavailable':!online||(loc.source==='cane_gps'&&!ble)?'last_known':loc.source;
+  const old=src==='last_known', from=old&&sources[loc.origin]?' · '+sources[loc.origin]:'';
+  set('source',sources[src]+from);set('coords',known?loc.lat.toFixed(6)+', '+loc.lon.toFixed(6):'');
+  set('age',known?(stale?'Đã ngừng cập nhật':ageText(loc.age_ms))+(valid(loc.accuracy_m)?' · Sai số khoảng '+Math.round(loc.accuracy_m)+' m':''):'');
+  set('gps',ble?'GPS gậy · '+(valid(s.sat)?s.sat+' vệ tinh':'Chưa rõ số vệ tinh')+(valid(s.nmea)?' · '+s.nmea+' bản tin':''):'');
+  $('map').hidden=!known||s.demo;
+  if(known&&!s.demo){
+    $('map').href='https://www.google.com/maps/search/?api=1&query='+loc.lat+','+loc.lon;
+    set('map',old?'Mở vị trí cũ ↗':'Mở Google Maps ↗');
+  }else $('map').removeAttribute('href');
+  alerts(s.events||[]);chart();
+}
+function alerts(events){
+  const pending=events.filter(e=>e.kind==='sos'&&!e.confirmed_ms), active=pending[0];
+  $('alert').hidden=!active;
+  if(active){
+    set('alertInfo',when(active.created_ms)+' · '+active.text);
+    $('ack').disabled=posting||stale; $('ack').onclick=()=>ack(active);
+  }
+  set('count',pending.length?pending.length+' SOS chờ xác nhận':events.length+' sự kiện');
+  const signature=JSON.stringify([events,posting,stale]);
+  if(signature===drawn)return;
+  drawn=signature;
+  const list=$('events');list.replaceChildren();
+  if(!events.length)add(list,'li','Chưa có cảnh báo.','small');
+  for(const e of events){
+    const li=add(list,'li'), row=add(li,'div',null,'row'),sos=e.kind==='sos';
+    add(row,'span',sos?'SOS':'Pin yếu','pill '+(sos?e.confirmed_ms?'ok':'bad':'warn'));
+    add(row,'small',when(e.created_ms));
+    add(li,'p',e.text);
+    const delivery={pending:'Đang chờ gửi Telegram',sent:'Đã gửi đến Telegram',off:'Telegram đang tắt'};
+    add(li,'div',e.confirmed_ms?'Đã xác nhận lúc '+when(e.confirmed_ms):delivery[e.delivery]||'Chưa rõ trạng thái gửi','small');
+    if(sos&&!e.confirmed_ms){
+      const btn=add(li,'button','Xác nhận SOS');btn.disabled=posting||stale;btn.onclick=()=>ack(e);
+    }
+  }
+}
+function chart(){
+  const history=state?.history||[], data=history.filter(p=>valid(p.at)), bat=metric==='battery_pct';
+  const parent=$('chart');parent.replaceChildren();$('csv').disabled=!data.length;
+  set('historyNote',data.length?data.length+' mẫu gần nhất':'Chưa có lịch sử');
+  const values=data.map(p=>p[metric]).filter(n=>valid(n)&&n>=0);
+  if(!values.length){add(parent,'p','Chưa có số đo phù hợp.','small');return;}
+  const high=bat?100:Math.max(1000,Math.ceil(Math.max(...values)/1000)*1000);
+  const w=Math.max(200,parent.clientWidth), h=210, x0=45, x1=w-12,t0=data[0].at,t1=data[data.length-1].at;
+  const pos=t=>x0+(x1-x0)*(t-t0)/Math.max(1,t1-t0);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');parent.append(svg);
+  svg.setAttribute('role','img');svg.setAttribute('aria-label',bat?'Biểu đồ phần trăm pin':'Biểu đồ khoảng cách theo mét');
+  const shape=(name,attrs,text)=>{
+    const e=document.createElementNS(svg.namespaceURI,name);
+    for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
+    if(text!=null)e.textContent=text;svg.append(e);
+  };
+  for(let i=0;i<=4;i++){
+    const y=16+i*40;
+    shape('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:'#d9e4e8'});
+    shape('text',{x:x0-7,y:y+4,'text-anchor':'end',fill:'#506976'},fmt((4-i)*high/(bat?4:4000))+(bat?'%':''));
+  }
+  let path='',last=null,pen=false;
+  for(const p of data){
+    const n=p[metric];
+    if(!valid(n)||n<0){pen=false;continue;}
+    const x=pos(p.at), y=176-160*n/high;
+    path+=(pen?' L':' M')+x+' '+y;pen=true;last=[x,y];
+  }
+  const color=bat?'#006a62':'#2257a1';
+  shape('path',{d:path,fill:'none',stroke:color,'stroke-width':2.7,'stroke-linejoin':'round'});
+  shape('circle',{cx:last[0],cy:last[1],r:4,fill:color});
+  for(const t of new Set(w>350?[t0,(t0+t1)/2,t1]:[t0,t1])){
+    shape('text',{x:pos(t),y:202,'text-anchor':t===t0?'start':t===t1?'end':'middle',fill:'#506976'},
+      new Date(t).toLocaleTimeString('vi-VN',{hour12:false}));
+  }
+  add(parent,'p','Thấp nhất '+fmt(Math.min(...values)/(bat?1:1000))+(bat?'%':' m')+
+    ' · Cao nhất '+fmt(Math.max(...values)/(bat?1:1000))+(bat?'%':' m'),'small');
+}
+function plot(bat){
+  metric=bat?'battery_pct':'distance_mm';
+  $('plotBattery').setAttribute('aria-pressed',String(bat));
+  $('plotDistance').setAttribute('aria-pressed',String(!bat));chart();
+}
+$('plotBattery').onclick=()=>plot(true);$('plotDistance').onclick=()=>plot(false);
+window.addEventListener('resize',()=>{if(state)chart();});
+$('csv').onclick=()=>{
+  if(!state.demo&&!confirm('Tệp CSV có thể chứa vị trí riêng tư. Bạn muốn tải về thiết bị này?'))return;
+  const rows=['utc,battery_pct,distance_mm,zone,lat,lon,source'];
+  const safe=v=>typeof v==='string'&&/^[A-Za-z_]+$/.test(v)?v:'';
+  const numeric=v=>valid(v)?v:'';
+  for(const p of state.history)if(valid(p.at))rows.push([new Date(p.at).toISOString(),numeric(p.battery_pct),
+    numeric(p.distance_mm),safe(p.zone),numeric(p.lat),numeric(p.lon),safe(p.source)].join(','));
+  const u=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=u;a.download=state.demo?'smartcane-mau.csv':'smartcane.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),2000);
+};
+function login(error=''){
+  generation++;key='';state=null;drawn='';
+  $('preview').hidden=$('logout').hidden=$('view').hidden=true;$('login').hidden=false;
+  $('password').value='';set('loginError',error);$('password').focus();
+}
+async function request(url,data){
+  const c=new AbortController(), timeout=setTimeout(()=>c.abort(),7000);
+  const headers=key?{Authorization:'Bearer '+key}:{};
+  if(data)headers['Content-Type']='application/json';
+  try{
+    const response=await fetch(url,{headers,signal:c.signal,cache:'no-store',redirect:'error',
+      method:data?'POST':'GET',body:data?JSON.stringify(data):undefined});
+    if(response.status===401){login(key?'Mật khẩu chưa đúng hoặc phiên đã hết hạn.':'');return null;}
+    if(!response.ok)throw Error();
+    return data?true:await response.json();
+  }finally{clearTimeout(timeout);}
+}
+async function refresh(){
+  if(fetching||!$('login').hidden)return;
+  fetching=true;const gen=generation;
+  try{
+    const s=fileMode?sample():await request('/api/state');
+    if(!s||gen!==generation)return;
+    state=s;stale=false;$('view').hidden=false;$('logout').hidden=!key;
+    draw();
+  }catch{
+    if(gen!==generation)return;
+    stale=true;
+    if(state)draw();else if(key)login('Không kết nối được máy chủ. Hãy thử lại.');
+    else set('time','Chưa kết nối được máy chủ. Đang thử lại…');
+  }finally{fetching=false;}
+}
+async function ack(e){
+  if(posting||stale||!confirm((state.demo?'[Dữ liệu mẫu] ':'')+'Bạn xác nhận đã nhận SOS lúc '+when(e.created_ms)+'?'))return;
+  posting=true;draw();
+  try{
+    if(fileMode)localConfirm=Date.now();
+    else if(!await request('/api/ack',{event_id:e.id}))return;
+    $('result').className='msg ok';set('result',fileMode?'Đã xác nhận trong bản mẫu.':'Máy chủ đã ghi nhận xác nhận của bạn.');
+  }catch{
+    $('result').className='msg bad';set('result','Chưa xác nhận được SOS. Hãy kiểm tra kết nối và liên hệ trực tiếp.');
+  }finally{posting=false;$('result').hidden=false;await refresh();}
+}
+$('login').onsubmit=e=>{e.preventDefault();key=$('password').value;$('password').value='';$('login').hidden=true;
+  $('result').hidden=true;refresh();};
+$('logout').onclick=()=>login();
+$('scenario').onchange=()=>{localConfirm=null;demoTime=Date.now();$('result').hidden=true;refresh();};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+refresh();setInterval(refresh,4000);
+</script>
+</html>

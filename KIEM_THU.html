@@ -1,0 +1,104 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SmartCane • Hướng dẫn</title><style>*{box-sizing:border-box}body{font:17px/1.64 system-ui,sans-serif;margin:0;background:#f2f6f7;color:#173748}main{max-width:1000px;padding:clamp(16px,5vw,48px);margin:auto;background:white}h1,h2{line-height:1.25;letter-spacing:-.02em}h2{font-size:1.38em;margin-top:2em;border-top:1px solid #d9e6e9;padding-top:1em}h1{font-size:clamp(27px,5vw,39px);margin:.3em 0 .7em}a{color:#00665e;text-underline-offset:3px}code{font-size:.92em;color:#00625a;background:#eff8f3;border-radius:5px;padding:2px 4px;overflow-wrap:anywhere}pre{overflow:auto;background:#eff8f3;padding:14px}table{font-size:.93em;border-collapse:collapse;width:100%;display:block;overflow:auto}td,th{border:1px solid #d7e3e6;text-align:left;vertical-align:top;padding:10px;min-width:100px}th{background:#e3f3ee}blockquote{margin:22px 0;border-left:5px solid #c65e2c;padding:1px 18px;background:#fff4e8}li{margin-bottom:.6em}nav{font-size:14px;display:flex;gap:10px;flex-wrap:wrap}nav a{padding:7px 12px;background:#00695d;color:white;text-decoration:none;border-radius:9px}@media print{body{font-size:11pt;background:white}main{padding:0}nav{display:none}tr,h2{break-inside:avoid}h2{break-after:avoid}}</style><main><nav><a href="BAT_DAU.html">Hướng dẫn</a><a href="server/dashboard.html">Thử giao diện</a><a href="SmartCane-test.apk" download>Tải APK</a><a href="KIEM_THU.html">Kiểm thử</a></nav><h1>SmartCane • Biên bản kiểm tra trên máy</h1>
+<table>
+<thead>
+<tr>
+<th>Hạng mục</th>
+<th>Kết quả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESP32-S3</td>
+<td>Biên dịch đạt. Arduino ESP32 3.3.12, USB CDC bật, 4 MB, Huge APP. Chương trình 678.001 byte và biến toàn cục 30.512 byte.</td>
+</tr>
+<tr>
+<td>Thư viện</td>
+<td>ArduinoJson 7.4.3, TinyGPSPlus 1.0.3, Pololu VL53L1X 1.3.1, BLE đi kèm core ESP32.</td>
+</tr>
+<tr>
+<td>logic.h</td>
+<td>Chạy bằng g++ trên laptop. Đạt kiểm tra vùng khoảng cách, độ trễ ngưỡng, mất mẫu, hồi phục, nhấn ngắn, giữ, hủy, phát SOS một lần, tràn bộ đếm thời gian.</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>Đã biên dịch mã Java với SDK 35, đóng gói DEX, kiểm tra chữ ký APK v3 và manifest. Android tối thiểu 10, API 29. Chưa chạy trên điện thoại.</td>
+</tr>
+<tr>
+<td>Máy chủ</td>
+<td>12 bài kiểm thử đạt về chọn vị trí, mất BLE, dữ liệu cũ, cảnh báo pin, khởi động lại, trùng tin, kiểm tra quyền, Telegram giả lập, web và Blynk mapping.</td>
+</tr>
+<tr>
+<td>MQTT</td>
+<td>Đã chạy broker thật trên 127.0.0.1 với hai client Python và dữ liệu giả. Nhận telemetry, pin yếu, lưu SOS, phản hồi stored, ACK từ web, gửi lại ACK khi lặp sự kiện. Không thử TLS Internet trong bài này.</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>Kiểm tra JavaScript mô phỏng giao diện với 6 tình huống. Cần thử trình duyệt trên điện thoại thật.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Giới hạn.</strong> Chưa nạp firmware mới lên gậy, chưa thử BLE vật lý, GPS ngoài trời, đo pin thực, cài APK, gửi tới Telegram thật, MQTT từ Internet hay đồng bộ với template Blynk của nhóm. Không có khóa hoặc tài khoản được điền sẵn. Kết quả trên không chứng minh độ tin cậy trong tình huống khẩn cấp.</p>
+<h2>Chạy kiểm tra lại</h2>
+<p>Trong PowerShell ở thư mục đã giải nén, dùng Python 3.12. Các lệnh cài thư viện cần Internet. Các bài kiểm thử không lấy thông tin cá nhân và không gửi cảnh báo thật.</p>
+<pre><code class="language-powershell">cd server
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt amqtt==0.12.2
+.\.venv\Scripts\python.exe -X utf8 test_system.py
+.\.venv\Scripts\python.exe -X utf8 test_mqtt.py
+</code></pre>
+<p>Kỳ vọng <code>Ran 12 tests</code>, <code>OK</code> và <code>PASS MQTT localhost</code>. Một bài cố tình tạo lỗi Telegram để kiểm tra cơ chế thử lại nên sẽ có dòng báo chưa gửi được.</p>
+<p>Với máy có g++, chạy từ thư mục gốc của bộ mã.</p>
+<pre><code class="language-powershell">g++ -std=c++14 tests/firmware.cpp -o test_logic.exe
+.\test_logic.exe
+</code></pre>
+<p>Khi thử với gậy thật, lần lượt kiểm tra BLE, web, Telegram rồi mới bật Blynk. Kiểm tra cả bước thả và nhấn lại để hủy. Chỉ nhờ người thân xác nhận khi họ đã biết đây là thử nghiệm.</p>
+<h2>Nhật ký nghiệm thu thực tế</h2>
+<table>
+<thead>
+<tr>
+<th>Thử nghiệm</th>
+<th>Mốc thời gian / kết quả / ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đọc khoảng cách và rung đúng vùng, tự phục hồi cảm biến</td>
+<td>Chưa thử</td>
+</tr>
+<tr>
+<td>BLE vẫn cập nhật khi khóa màn hình 10 phút</td>
+<td>Chưa thử</td>
+</tr>
+<tr>
+<td>So tọa độ GPS gậy với điện thoại ngoài trời</td>
+<td>Chưa thử</td>
+</tr>
+<tr>
+<td>Mất GPS gậy, nguồn đổi sang phone</td>
+<td>Chưa thử</td>
+</tr>
+<tr>
+<td>Pin ADC so với đồng hồ, pin yếu và khôi phục</td>
+<td>Chưa thử</td>
+</tr>
+<tr>
+<td>SOS → lưu trên máy chủ → web xác nhận → ACK về gậy</td>
+<td>Chưa thử</td>
+</tr>
+<tr>
+<td>SOS → Telegram → người thân xác nhận → ACK về gậy</td>
+<td>Chưa thử</td>
+</tr>
+<tr>
+<td>Mất mạng rồi kết nối lại, khởi động lại gậy khi còn SOS</td>
+<td>Chưa thử</td>
+</tr>
+<tr>
+<td>Đối chiếu Datastream và dữ liệu hiển thị trên Blynk</td>
+<td>Chưa thử</td>
+</tr>
+</tbody>
+</table>
+<h2>Thành phần bên thứ ba</h2>
+<p>Android sử dụng <a href="https://github.com/eclipse-paho/paho.mqtt.java/tree/v1.2.5">Eclipse Paho Java 1.2.5</a> và <a href="https://github.com/gradle/gradle/tree/v8.9.0">Gradle Wrapper 8.9</a>. Python sử dụng <a href="https://github.com/eclipse-paho/paho.mqtt.python">Paho MQTT</a>, <a href="https://flask.palletsprojects.com/">Flask</a>, <a href="https://docs.pylonsproject.org/projects/waitress/">Waitress</a> và <a href="https://amqtt.readthedocs.io/">aMQTT</a> cho kiểm thử cục bộ. Mã và giấy phép của từng dự án có tại các liên kết tương ứng.</p>
+</main></html>

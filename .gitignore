@@ -1,0 +1,9 @@
+settings.json
+*.sqlite*
+__pycache__/
+*.idsig
+local.properties
+.gradle/
+build/
+*.jks
+.venv/
